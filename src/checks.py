@@ -38,13 +38,24 @@ def read_csv(name):
 
 
 def run_query(con, num):
-    path = next((BASE / "sql").glob(f"{num}_*.sql"))
-    cur = con.execute(path.read_text())
+    matches = sorted((BASE / "sql").glob(f"{num}_*.sql"))
+    if not matches:
+        # A missing query file is a clean FAIL, not a StopIteration
+        # traceback — the checks below it then fail on empty rows too.
+        check(f"query {num} SQL file exists", False, "(no sql file found)")
+        return [], []
+    cur = con.execute(matches[0].read_text())
     return [d[0] for d in cur.description], cur.fetchall()
 
 
 def main():
-    build_db.build()
+    try:
+        build_db.build()
+    except Exception as exc:  # missing CSV / bad data: a clean FAIL,
+        # not a traceback — the suite reports and exits 1.
+        check("database builds from the SAMPLE CSVs", False, f"({exc})")
+        print(f"\n{n_checks} checks, {len(fails)} failures")
+        return 1
     con = sqlite3.connect(BASE / "data" / "processed" / "lineage.db")
     con.execute("PRAGMA foreign_keys = ON")
 
@@ -64,7 +75,7 @@ def main():
               db_counts[t] == csv_counts[t],
               f"(CSV {csv_counts[t]}, DB {db_counts[t]})")
 
-    # ---- base counts: exact expected values (8 checks) ----
+    # ---- base counts: exact expected values (10 checks) ----
     check("systems = 4", db_counts["systems"] == 4)
     check("tables = 11", db_counts["tables"] == 11)
     check("staging tables = 5",
@@ -105,7 +116,7 @@ def main():
                  WHERE lr.run_id = 'LR-08'""").fetchone()
           == ("fact_sales", "2026-11-12", 37))
 
-    # ---- Q01 upstream lineage (4 checks) ----
+    # ---- Q01 upstream lineage (5 checks) ----
     _, q01 = run_query(con, "01")
     check("Q01 upstream rows = 4", len(q01) == 4, str(q01))
     check("Q01 source systems are exactly POS + WEB",
@@ -161,7 +172,7 @@ def main():
           [r[0] for r in q05 if r[6] == "LYING SUCCESS ROW"] == ["LR-08"],
           str([r[0] for r in q05 if r[6] == "LYING SUCCESS ROW"]))
 
-    # ---- Q06 freshness (4 checks) ----
+    # ---- Q06 freshness (5 checks) ----
     _, q06 = run_query(con, "06")
     check("Q06 stale tables = 2", len(q06) == 2, str(q06))
     check("Q06 stale set is dim_date + fact_returns",
@@ -191,7 +202,7 @@ def main():
     check("Q07 calculated edges = 14", types.get("calculated") == 14,
           str(types))
 
-    # ---- Q08 report dependency map (7 checks) ----
+    # ---- Q08 report dependency map (8 checks) ----
     _, q08 = run_query(con, "08")
     check("Q08 reports = 6", len(q08) == 6)
     expected_maps = {
@@ -208,8 +219,14 @@ def main():
         check(f"Q08 tables for {row[1]}",
               got == expected_maps[row[1]],
               f"(got {sorted(got)})")
-    check("Q08 report-table pairs = 13",
-          sum(len(v) for v in expected_maps.values()) == 13)
+    check("Q08 report-table pairs = 13 (counted from report_columns, "
+          "not from the expected map)",
+          con.execute(
+              """SELECT COUNT(*) FROM (
+                   SELECT DISTINCT rc.report_id, c.table_id
+                   FROM report_columns rc
+                   JOIN columns c ON c.column_id = rc.column_id)"""
+          ).fetchone()[0] == 13)
 
     # ---- Q09 completeness (4 checks) ----
     _, q09 = run_query(con, "09")
@@ -240,7 +257,7 @@ def main():
           == {"Product Margin Report", "Supplier Cost Watch"},
           str({r[0] for r in q10}))
 
-    # ---- reconciliation: load totals (5 checks) ----
+    # ---- reconciliation: load totals (6 checks) ----
     total_loaded, total_rejected = con.execute(
         "SELECT SUM(rows_loaded), SUM(rows_rejected) FROM load_runs"
     ).fetchone()
@@ -264,6 +281,13 @@ def main():
                  JOIN tables t ON t.table_id = lr.table_id
                  WHERE t.table_name = 'fact_sales'
                  AND lr.status = 'success'""").fetchone()[0] == 16374)
+
+    check("reconciliation: fact_returns loaded 125 rows in 3 runs",
+          con.execute(
+              """SELECT COUNT(*), SUM(rows_loaded) FROM load_runs lr
+                 JOIN tables t ON t.table_id = lr.table_id
+                 WHERE t.table_name = 'fact_returns'"""
+          ).fetchone() == (3, 125))
 
     # ---- reconciliation: lineage graph integrity (6 checks) ----
     check("every table_lineage pair has >= 1 column edge behind it",
@@ -317,7 +341,8 @@ def main():
                   AND cl.target_column_id = c.column_id
                  WHERE t.layer = 'warehouse'""").fetchone()[0] == 28)
 
-    # ---- outputs: the 10 query CSVs match the live query results ----
+    # ---- outputs: the 10 query CSVs match the live query results
+    # (30 checks: exists + header + rows per query) ----
     slugs = ["upstream_lineage_net_revenue", "downstream_impact_unit_price",
              "orphan_columns", "tables_without_reports", "load_run_audit",
              "table_freshness", "transform_inventory",
@@ -343,6 +368,13 @@ def main():
                   data == [tuple("" if v is None else str(v) for v in r)
                            for r in rows],
                   f"(file has {len(data)})")
+
+    # ---- suite self-count (1 check) ----
+    # The README promises an exact check count; pin it here so the
+    # claim cannot drift silently when checks are added or removed.
+    # This check itself is #100: at call time n_checks is 99, so
+    # n_checks + 1 == 100 is the assertion.
+    check("self-count: the suite ran 100 checks", n_checks + 1 == 100)
 
     con.close()
     print(f"\n{n_checks} checks, {len(fails)} failures"

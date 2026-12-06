@@ -127,7 +127,7 @@ Two more honest findings ride along: 2 failed runs (LR-06, LR-22),
 1 partial run (LR-28), and 2 stale tables (dim_date 16 days,
 fact_returns 10 days — query 06).
 
-## Totals (verified by `src/checks.py`, 98 checks)
+## Totals (verified by `src/checks.py`, 100 checks)
 
 - 4 systems · 11 tables (5 staging, 6 warehouse) · 51 columns
 - 33 column edges (19 pass-through, 14 calculated) · 11 table edges

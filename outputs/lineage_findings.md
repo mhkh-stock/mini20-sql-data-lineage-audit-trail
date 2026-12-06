@@ -2,7 +2,7 @@
 
 **SAMPLE / DEMO data only.** Fictional shop (Noor Electronics),
 fictional systems, fictional numbers. Every figure below was
-recomputed by `src/checks.py` (98 checks, all passing) from the
+recomputed by `src/checks.py` (100 checks, all passing) from the
 database built by `src/build_db.py` — nothing here is hand-typed.
 
 ## The warehouse in one paragraph

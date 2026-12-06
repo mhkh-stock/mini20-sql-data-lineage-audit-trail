@@ -35,12 +35,12 @@ skills in this library, so this pack builds them.
 | `outputs/query_01_…_query_10_….csv` | The 10 query results, one CSV per query |
 | `data/raw/*_SAMPLE.csv` | The 6 SAMPLE files the database is built from |
 | `data/README.md` | Data dictionary + the 3 planted gaps, recorded |
-| `data/processed/lineage.db` | The built SQLite database (rebuildable, not uploaded) |
+| `data/processed/lineage.db` | The built SQLite database — rebuildable locally with `python3 src/build_db.py`; never uploaded, not in the repo |
 | `sql/schema.sql` | The 8-table lineage schema |
 | `sql/01_…_10_….sql` | The 10 queries, one business question per file |
 | `src/build_db.py` | Builds `lineage.db` from the CSVs + schema, prints row counts |
 | `src/run_queries.py` | Runs all 10 queries, writes the 10 output CSVs |
-| `src/checks.py` | Checks as code — 98 checks, all passing |
+| `src/checks.py` | Checks as code — 100 checks, all passing |
 | `requirements.txt` | Standard library only — nothing to install |
 | `.gitignore` | Excludes `*.db` — the database rebuilds from the scripts |
 
@@ -116,7 +116,7 @@ skills in this library, so this pack builds them.
 | Stale tables | 2 (`dim_date` 16 days, `fact_returns` 10 days) |
 | Lineage completeness | 96.55% overall; `dim_product` 80.00%, rest 100.00% |
 | Transform split | 19 pass-through / 14 calculated |
-| Checks | 98 passing (`python3 src/checks.py`) |
+| Checks | 100 passing (`python3 src/checks.py`) |
 
 Verification: `python3 src/checks.py` — every headline number is
 recomputed from the CSVs and the database and compared against every
@@ -133,12 +133,14 @@ query (see `src/checks.py`).
 ## How to run it
 
 1. `cd mini20-sql-data-lineage-audit-trail`
-2. `python3 src/build_db.py` — builds `data/processed/lineage.db`
+2. `pip install -r requirements.txt` — standard library only, so
+   this installs nothing; it confirms the environment is ready.
+3. `python3 src/build_db.py` — builds `data/processed/lineage.db`
    from the SAMPLE CSVs.
-3. `python3 src/run_queries.py` — runs all 10 queries, writes
+4. `python3 src/run_queries.py` — runs all 10 queries, writes
    `outputs/query_*.csv`.
-4. `python3 src/checks.py` — 98 checks, all passing.
-5. Run any query by hand, e.g.
+5. `python3 src/checks.py` — 100 checks, all passing.
+6. Run any query by hand, e.g.
    `sqlite3 -header -column data/processed/lineage.db < sql/05_load_run_audit.sql`
 
 Requires Python 3 + SQLite (standard library only, nothing to
