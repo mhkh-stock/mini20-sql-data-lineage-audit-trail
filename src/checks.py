@@ -369,12 +369,15 @@ def main():
                            for r in rows],
                   f"(file has {len(data)})")
 
+    _gi = (BASE / ".gitignore").read_text()
+    check("repo hygiene: .gitignore covers db + bytecode + venvs",
+          all(x in _gi for x in ("*.db", "__pycache__/", "*.pyc", ".venv/")))
     # ---- suite self-count (1 check) ----
     # The README promises an exact check count; pin it here so the
     # claim cannot drift silently when checks are added or removed.
     # This check itself is #100: at call time n_checks is 99, so
     # n_checks + 1 == 100 is the assertion.
-    check("self-count: the suite ran 100 checks", n_checks + 1 == 100)
+    check("self-count: the suite ran 101 checks", n_checks + 1 == 101)
 
     con.close()
     print(f"\n{n_checks} checks, {len(fails)} failures"

@@ -40,7 +40,7 @@ skills in this library, so this pack builds them.
 | `sql/01_…_10_….sql` | The 10 queries, one business question per file |
 | `src/build_db.py` | Builds `lineage.db` from the CSVs + schema, prints row counts |
 | `src/run_queries.py` | Runs all 10 queries, writes the 10 output CSVs |
-| `src/checks.py` | Checks as code — 100 checks, all passing |
+| `src/checks.py` | Checks as code — 101 checks, all passing |
 | `requirements.txt` | Standard library only — nothing to install |
 | `.gitignore` | Excludes `*.db` — the database rebuilds from the scripts |
 
@@ -116,7 +116,7 @@ skills in this library, so this pack builds them.
 | Stale tables | 2 (`dim_date` 16 days, `fact_returns` 10 days) |
 | Lineage completeness | 96.55% overall; `dim_product` 80.00%, rest 100.00% |
 | Transform split | 19 pass-through / 14 calculated |
-| Checks | 100 passing (`python3 src/checks.py`) |
+| Checks | 101 passing (`python3 src/checks.py`) |
 
 Verification: `python3 src/checks.py` — every headline number is
 recomputed from the CSVs and the database and compared against every
@@ -139,7 +139,7 @@ query (see `src/checks.py`).
    from the SAMPLE CSVs.
 4. `python3 src/run_queries.py` — runs all 10 queries, writes
    `outputs/query_*.csv`.
-5. `python3 src/checks.py` — 100 checks, all passing.
+5. `python3 src/checks.py` — 101 checks, all passing.
 6. Run any query by hand, e.g.
    `sqlite3 -header -column data/processed/lineage.db < sql/05_load_run_audit.sql`
 
